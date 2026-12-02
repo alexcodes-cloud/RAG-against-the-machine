@@ -1,0 +1,183 @@
+import json
+from tqdm import tqdm
+from pathlib import Path
+from src.models import (
+    RagDataset,
+    MinimalSource,
+    MinimalSearchResults,
+    MinimalAnswer,
+    StudentSearchResults,
+    StudentSearchResultsAndAnswer,
+)
+from src.retriever import get_index, search as retriever_search, to_minimal_sources
+from src.generator import Generator, build_prompt, load_source_content
+
+
+def validate(query: str = None, k: int = None):
+    if query is not None and not query.strip():
+        print("Query is empty :(")
+        exit(1)
+    if k is not None and k <= 0:
+        print("k must be >= 1 :(")
+        exit(1)
+
+
+def save(output, directory: str, filename: str):
+    save_dir = Path(directory)
+    save_dir.mkdir(parents=True, exist_ok=True)
+    out_file = save_dir / filename
+    out_file.write_text(output.model_dump_json(indent=2), encoding="utf-8")
+    print(f"Saved to {out_file}")
+
+
+class CLI:
+    """Entry point for all RAG pipeline commands
+    """
+    def index(self, max_chunk_size: int = 2000):
+        """build the BM25 index under data/processed/ :)
+        """
+        from src.indexer import build_index
+
+        try:
+            build_index(
+                Path("data/raw"),
+                Path("data/processed"),
+                max_chunk_size
+            )
+            print("Completed, Index saved under data/processed/")
+        except (FileNotFoundError, ValueError) as err:
+            print(f"index Error: {err}")
+            exit(1)
+
+    def search(self, query: str, k: int = 5):
+        """Print the top-k source locations for a single query
+        """
+        validate(query, k)
+        try:
+            results = retriever_search(query, k)
+            for r in to_minimal_sources(results):
+                print(json.dumps(r, indent=2))
+        except FileNotFoundError as err:
+            print(f"search Error: {err}")
+            exit(1)
+
+    def search_dataset(
+        self,
+        dataset_path: str,
+        k: int = 5,
+        save_directory: str = "data/output/search_results",
+    ):
+        """Run the search over a whole dataset and write
+        the StudentSearchResults Json
+        """
+        validate(k=k)
+        dataset_path_check = Path(dataset_path)
+        if not dataset_path_check.exists():
+            print(f"search_dataset Dataset not found {dataset_path} :(")
+            exit(1)
+
+        try:
+            with open(dataset_path_check, encoding="utf-8") as f:
+                data = json.load(f)
+            dataset = RagDataset.model_validate(data)
+        except Exception as err:
+            print(f"search_dataset Invalid dataset: {err}")
+            exit(1)
+
+        if not dataset.rag_questions:
+            print("[search_dataset] No questions found in the dataset.")
+            return
+
+        try:
+            bm25, chunks, tokenizer = get_index()
+        except FileNotFoundError as err:
+            print(f"[search_dataset] Error: {err}")
+            sys.exit(1)
+
+        results: list[MinimalSearchResults] = []
+        for question in tqdm(dataset.rag_questions, desc="Searching", unit="q"):
+            hits = retriever_search(
+                question.question, k, bm25=bm25, chunks=chunks, tokenizer=tokenizer
+            )
+            sources = [MinimalSource(**src) for src in to_minimal_sources(hits)]
+            results.append(
+                MinimalSearchResults(
+                    question_id=question.question_id,
+                    question=question.question,
+                    retrieved_sources=sources,
+                )
+            )
+
+        save(
+            StudentSearchResults(search_results=results, k=k),
+            save_directory,
+            dataset_path_check.name,
+        )
+
+    def answer(self, query: str, k: int = 5):
+        """Answer a single query using retrieved context and qwen model
+        """
+        validate(query, k)
+
+        try:
+            sources = retriever_search(query, k)
+        except FileNotFoundError as err:
+            print(f"answer Error: {err}")
+            exit(1)
+
+    def answer_dataset(
+        self,
+        student_search_results_path: str,
+        save_directory: str = "data/output/search_results_and_answer",
+    ):
+        """Generate answers for every question in a StudentSearchResults Json
+        """
+        path_check = Path(student_search_results_path)
+        if not path_check.exists():
+            print(
+                f"answer_dataset File not found: {student_search_results_path}"
+            )
+            exit(1)
+
+        try:
+            with open(path_check, encoding="utf-8") as f:
+                data = json.load(f)
+            search_data = StudentSearchResults.model_validate(data)
+        except Exception as err:
+            print(f"answer_dataset Invalid input: {err}")
+            exit(1)
+
+        if not search_data.search_results:
+            print("answer_dataset No search results found.")
+            return
+
+        generator = Generator()
+        answers: list[MinimalAnswer] = []
+
+        for result in tqdm(
+            search_data.search_results, desc="Generating answers", unit="q"
+        ):
+            sources_dicts = [src.model_dump() for src in result.retrieved_sources]
+            enriched = [
+                {**src, "content": load_source_content(src)} for src in sources_dicts
+            ]
+            prompt = build_prompt(result.question, enriched)
+            answer_text = generator.generate(prompt)
+            answers.append(
+                MinimalAnswer(
+                    question_id=result.question_id,
+                    question=result.question,
+                    retrieved_sources=result.retrieved_sources,
+                    answer=answer_text,
+                )
+            )
+
+        final = StudentSearchResultsAndAnswer(
+            search_results=answers,
+            k=search_data.k,
+        )
+
+        save(final, save_directory, path_check.name)
+
+    def evaluate(self, student_search_results_path: str, dataset_path: str):
+        ...
