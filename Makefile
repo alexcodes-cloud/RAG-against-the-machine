@@ -49,12 +49,17 @@ search:
 search_docs:
 	@clear
 	@printf "$(CYAN)$(BOLD)Running: Search_Dataset for Docs$(RESET)\n"
-	@uv run python -m src search_dataset --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json --k 10 --save_directory data/output/search_results/UnansweredQuestions
+	@uv run -m src search_dataset --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json --k 10 --save_directory data/output/search_results/UnansweredQuestions
 
 search_code:
 	@clear
 	@printf "$(CYAN)$(BOLD)Running: Search_Dataset for Code$(RESET)\n"
-	@uv run python -m src search_dataset --dataset_path data/datasets/UnansweredQuestions/dataset_code_public.json --k 10 --save_directory data/output/search_results/UnansweredQuestions
+	@uv run -m src search_dataset --dataset_path data/datasets/UnansweredQuestions/dataset_code_public.json --k 10 --save_directory data/output/search_results/UnansweredQuestions
+
+answer:
+	@clear
+	@printf "$(CYAN)$(BOLD)Running: Answer for the question$(RESET)\n"
+	@uv run -m src answer "$(QUERY)"
 
 evaluate_docs:
 	@printf "$(CYAN)$(BOLD)Running: Evaluate for Docs$(RESET)\n"
