@@ -32,8 +32,8 @@ clean:
 lint:
 	@clear
 	@printf "$(CYAN)$(BOLD)Running flake8 + mypy checks...$(RESET)\n"
-	@flake8 src
-	@mypy src --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	@uv run flake8 src
+	@uv run mypy src --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 	@printf "$(GREEN)$(BOLD)Lint passed$(RESET)\n"
 
 index:
@@ -58,11 +58,11 @@ search_code:
 
 evaluate_docs:
 	@printf "$(CYAN)$(BOLD)Running: Evaluate for Docs$(RESET)\n"
-	@./moulinette evaluate_student_search_results data/output/search_results/UnansweredQuestions/dataset_docs_public.json data/datasets/AnsweredQuestions/dataset_docs_public.json --k 10 --max_context_length 2000
+	@uv run python -m src evaluate data/output/search_results/UnansweredQuestions/dataset_docs_public.json data/datasets/AnsweredQuestions/dataset_docs_public.json
 
 evaluate_code:
 	@printf "$(CYAN)$(BOLD)Running: Evaluate for Code$(RESET)\n"
-	@./moulinette evaluate_student_search_results data/output/search_results/UnansweredQuestions/dataset_code_public.json data/datasets/AnsweredQuestions/dataset_code_public.json --k 10 --max_context_length 2000
+	@uv run python -m src evaluate data/output/search_results/UnansweredQuestions/dataset_code_public.json data/datasets/AnsweredQuestions/dataset_code_public.json
 
 evaluate: evaluate_docs evaluate_code
 

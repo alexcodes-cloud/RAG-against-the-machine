@@ -1,13 +1,14 @@
 from pathlib import Path
+from src.models import Chunk
 
 
 def make_chunk(file_path: Path, text: str, start: int) -> dict:
-    return {
-        "file_path": str(file_path),
-        "content": text,
-        "first_character_index": start,
-        "last_character_index": start + len(text) - 1
-    }
+    return Chunk(
+        file_path=str(file_path),
+        content=text,
+        first_character_index=start,
+        last_character_index=start + len(text) - 1,
+    ).model_dump()
 
 
 def chunk_by_separators(
@@ -86,7 +87,13 @@ def chunk_python(
         max_size: int = 2000,
         overlap: int = 200
 ) -> list:
-    PYTH_SEP = ["\nclass ", "\ndef ", "\n\n", "\n", " "]
+    PYTH_SEP = [
+        "\nclass ",
+        "\ndef ",
+        "\n\n",
+        "\n",
+        " "
+    ]
     return chunk_by_separators(file_path, text, 0, PYTH_SEP, max_size, overlap)
 
 
