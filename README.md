@@ -28,3 +28,4 @@ uv run -m src
 - [RAG Tutorial behind the scenes](https://www.youtube.com/watch?v=swvzKSOEluc)
 - [BM25 Indexing in python](https://www.youtube.com/watch?v=ysvpxiPAHLg)
 - [Hybrid Search BM25](https://www.youtube.com/watch?v=lYxGYXjfrNI)
+- [BM25 Implementation](https://zilliz.com/learn/mastering-bm25-a-deep-dive-into-the-algorithm-and-application-in-milvus)

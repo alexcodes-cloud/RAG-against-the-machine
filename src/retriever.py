@@ -2,20 +2,20 @@ from typing import Any
 from src.indexer import load_index
 
 
-def get_index(processed_dir: str = "data/processed"):
+def get_index(processed_dir: str = "data/processed") -> Any:
     """Load the BM25S index, chunks, and tokenizer
     """
     return load_index(processed_dir)
 
 
-def search(
+def retriever_search(
     query: str,
     k: int = 5,
     processed_dir: str = "data/processed",
     bm25: Any = None,
     chunks: Any = None,
     tokenizer: Any = None,
-):
+) -> list[dict[str, Any]]:
     """Return the top-k relevant source locations
     """
 
@@ -56,7 +56,7 @@ def search(
     return results
 
 
-def to_minimal_sources(results):
+def to_minimal_sources(results: list) -> list[dict[str, Any]]:
     """Return only the source fields required by the evaluation
     without the content
     """

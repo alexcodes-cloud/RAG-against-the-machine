@@ -32,16 +32,9 @@ clean:
 lint:
 	@clear
 	@printf "$(CYAN)$(BOLD)Running flake8 + mypy checks...$(RESET)\n"
-	@uv run flake8 src
-	@uv run mypy src --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	@flake8 src
+	@mypy src --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 	@printf "$(GREEN)$(BOLD)Lint passed$(RESET)\n"
-
-lint-strict:
-	@clear
-	@printf "$(CYAN)$(BOLD)Running strict lint...$(RESET)\n"
-	@uv run flake8 src
-	@uv run mypy src --strict
-	@printf "$(GREEN)$(BOLD)Strict lint passed$(RESET)\n"
 
 index:
 	@clear
@@ -73,5 +66,5 @@ evaluate_code:
 
 evaluate: evaluate_docs evaluate_code
 
-.PHONY: install run debug clean lint lint-strict index search search_docs search_code evaluate_docs evaluate_code evaluate
+.PHONY: install run debug clean lint index search search_docs search_code evaluate_docs evaluate_code evaluate
 

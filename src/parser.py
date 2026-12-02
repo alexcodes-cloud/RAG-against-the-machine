@@ -80,32 +80,14 @@ def chunk_by_size(
     ]
 
 
-def chunk_python(file_path: Path, text: str, max_size: int = 2000, overlap: int = 200) -> list:
+def chunk_python(
+        file_path: Path,
+        text: str,
+        max_size: int = 2000,
+        overlap: int = 200
+) -> list:
     PYTH_SEP = ["\nclass ", "\ndef ", "\n\n", "\n", " "]
     return chunk_by_separators(file_path, text, 0, PYTH_SEP, max_size, overlap)
-
-
-def chunk_markdown(file_path: Path, text: str, max_size: int = 2000, overlap: int = 200) -> list:
-    chunks = []
-    current_lines = []
-    current_offset = 0
-    char_pos = 0
-
-    for line in text.split("\n"):
-        if line.startswith("#") and current_lines:
-            section = "\n".join(current_lines)
-            chunks += chunk_by_size(file_path, section, current_offset, max_size, overlap)
-            current_lines = []
-            current_offset = char_pos
-
-        current_lines.append(line)
-        char_pos += len(line) + 1
-
-    if current_lines:
-        section = "\n".join(current_lines)
-        chunks += chunk_by_size(file_path, section, current_offset, max_size, overlap)
-
-    return chunks
 
 
 def chunk_file(file_path: Path, max_size: int = 2000) -> list:
@@ -118,7 +100,7 @@ def chunk_file(file_path: Path, max_size: int = 2000) -> list:
         return chunk_python(file_path, text, max_size, 50)
 
     if file_path.suffix == ".md":
-        return chunk_markdown(file_path, text, max_size, 250)
+        return chunk_by_size(file_path, text, 0, max_size, 250)
 
     if file_path.suffix == ".txt":
         return chunk_by_size(file_path, text, 0, max_size, 200)

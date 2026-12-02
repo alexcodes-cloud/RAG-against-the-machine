@@ -1,18 +1,19 @@
-from pathlib import Path
 import torch
+from typing import Any
+from pathlib import Path
 
 
 class Generator:
     """Wrapper around Qwen3-0.6B for answer generation
     """
-    def __init__(self):
+    def __init__(self) -> None:
         """Initilise some empty values and the model name
         """
-        self.tokenizer = None
-        self.model = None
+        self.tokenizer: Any = None
+        self.model: Any = None
         self.MODEL_NAME = "Qwen/Qwen3-0.6B"
 
-    def load(self):
+    def load(self) -> None:
         """Load the tokenizer and model weights if not already loaded
         """
         if self.model is None:
@@ -24,7 +25,7 @@ class Generator:
             print("Model loaded")
 
     @torch.inference_mode()
-    def generate(self, prompt: str, max_new_tokens: int = 500) -> str:
+    def generate(self, prompt: str, max_new_tokens: int = 500) -> Any:
         """Generate a response to the prompt using the model
         """
         if not prompt or not prompt.strip():
@@ -36,9 +37,11 @@ class Generator:
             {
                 "role": "system",
                 "content": (
-                    "You are a helpful assistant. Answer using ONLY the provided context. "
-                    "IMPORTANT: If the answer is not explicitly in the context, respond with: "
-                    "'The context does not contain enough information to answer this question.' "
+                    "You are a helpful assistant. Answer using ONLY "
+                    "the provided context. IMPORTANT: If the answer is not "
+                    "explicitly in the context, respond with: "
+                    "'The context does not contain enough information "
+                    "to answer this question.' "
                     "Do NOT use prior knowledge. Do NOT make up information."
                 ),
             },

@@ -1,4 +1,5 @@
 import json
+from typing import Any
 from tqdm import tqdm
 from pathlib import Path
 from src.models import (
@@ -9,11 +10,11 @@ from src.models import (
     StudentSearchResults,
     StudentSearchResultsAndAnswer,
 )
-from src.retriever import get_index, search as retriever_search, to_minimal_sources
+from src.retriever import get_index, retriever_search, to_minimal_sources
 from src.generator import Generator, build_prompt, load_source_content
 
 
-def validate(query: str = None, k: int = None):
+def validate(query: str | None = None, k: int | None = None) -> None:
     if query is not None and not query.strip():
         print("Query is empty :(")
         exit(1)
@@ -22,7 +23,7 @@ def validate(query: str = None, k: int = None):
         exit(1)
 
 
-def save(output, directory: str, filename: str):
+def save(output: Any, directory: str, filename: str) -> None:
     save_dir = Path(directory)
     save_dir.mkdir(parents=True, exist_ok=True)
     out_file = save_dir / filename
@@ -33,7 +34,7 @@ def save(output, directory: str, filename: str):
 class CLI:
     """Entry point for all RAG pipeline commands
     """
-    def index(self, max_chunk_size: int = 2000):
+    def index(self, max_chunk_size: int = 2000) -> None:
         """build the BM25 index under data/processed/ :)
         """
         from src.indexer import build_index
@@ -49,7 +50,7 @@ class CLI:
             print(f"index Error: {err}")
             exit(1)
 
-    def search(self, query: str, k: int = 5):
+    def search(self, query: str, k: int = 5) -> None:
         """Print the top-k source locations for a single query
         """
         validate(query, k)
@@ -66,7 +67,7 @@ class CLI:
         dataset_path: str,
         k: int = 5,
         save_directory: str = "data/output/search_results",
-    ):
+    ) -> None:
         """Run the search over a whole dataset and write
         the StudentSearchResults Json
         """
@@ -92,14 +93,17 @@ class CLI:
             bm25, chunks, tokenizer = get_index()
         except FileNotFoundError as err:
             print(f"[search_dataset] Error: {err}")
-            sys.exit(1)
+            exit(1)
 
         results: list[MinimalSearchResults] = []
-        for question in tqdm(dataset.rag_questions, desc="Searching", unit="q"):
+        for question in tqdm(dataset.rag_questions, desc="Search", unit="q"):
             hits = retriever_search(
-                question.question, k, bm25=bm25, chunks=chunks, tokenizer=tokenizer
+                question.question, k, bm25=bm25,
+                chunks=chunks, tokenizer=tokenizer
             )
-            sources = [MinimalSource(**src) for src in to_minimal_sources(hits)]
+            sources = [
+                MinimalSource(**src) for src in to_minimal_sources(hits)
+            ]
             results.append(
                 MinimalSearchResults(
                     question_id=question.question_id,
@@ -114,7 +118,7 @@ class CLI:
             dataset_path_check.name,
         )
 
-    def answer(self, query: str, k: int = 5):
+    def answer(self, query: str, k: int = 5) -> None:
         """Answer a single query using retrieved context and qwen model
         """
         validate(query, k)
@@ -125,11 +129,13 @@ class CLI:
             print(f"answer Error: {err}")
             exit(1)
 
+        print(Generator().generate(build_prompt(query, sources)))
+
     def answer_dataset(
         self,
         student_search_results_path: str,
         save_directory: str = "data/output/search_results_and_answer",
-    ):
+    ) -> None:
         """Generate answers for every question in a StudentSearchResults Json
         """
         path_check = Path(student_search_results_path)
@@ -157,9 +163,14 @@ class CLI:
         for result in tqdm(
             search_data.search_results, desc="Generating answers", unit="q"
         ):
-            sources_dicts = [src.model_dump() for src in result.retrieved_sources]
+            sources_dicts = [
+                src.model_dump() for src in result.retrieved_sources
+            ]
             enriched = [
-                {**src, "content": load_source_content(src)} for src in sources_dicts
+                {
+                    **src,
+                    "content": load_source_content(src)
+                } for src in sources_dicts
             ]
             prompt = build_prompt(result.question, enriched)
             answer_text = generator.generate(prompt)
@@ -179,5 +190,9 @@ class CLI:
 
         save(final, save_directory, path_check.name)
 
-    def evaluate(self, student_search_results_path: str, dataset_path: str):
+    def evaluate(
+            self,
+            student_search_results_path: str,
+            dataset_path: str
+    ) -> None:
         ...

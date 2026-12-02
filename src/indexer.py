@@ -1,8 +1,9 @@
 import re
 import json
 import math
-from tqdm import tqdm
 import pickle
+from tqdm import tqdm
+from typing import Any
 from pathlib import Path
 from collections import Counter
 from src.parser import parse_directory
@@ -11,7 +12,7 @@ from src.parser import parse_directory
 class Tokenizer:
     """Tokenizer Class"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.vocab: dict[str, int] = {}
 
     def _tokenize_one(self, text: str) -> list[str]:
@@ -25,7 +26,6 @@ class Tokenizer:
             if len(parts) > 1:
                 result.extend(parts)
 
-        # camelCase split: only on tokens that actually have a lowercase→uppercase transition
         for tok in re.findall(r"[A-Za-z0-9_]+", text):
             if not re.search(r"[a-z][A-Z]", tok):
                 continue
@@ -42,8 +42,10 @@ class Tokenizer:
         update_vocab: bool = True,
         return_as: str = "tuple",
         show_progress: bool = True,
-    ):
-        iterable = tqdm(documents, desc="Tokenizing corpus", unit="doc") if show_progress else documents
+    ) -> Any:
+        iterable = tqdm(
+            documents, desc="Tokenizing corpus", unit="doc"
+        ) if show_progress else documents
         tokenized = [self._tokenize_one(doc) for doc in iterable]
 
         if update_vocab:
@@ -61,13 +63,13 @@ class Tokenizer:
 
         return tokenized
 
-    def save_vocab(self, save_dir: str):
+    def save_vocab(self, save_dir: str) -> None:
         path = Path(save_dir) / "vocab.json"
         with open(path, "w", encoding="utf-8") as f:
             json.dump(self.vocab, f)
 
-    def load_vocab(self, save_dir):
-        path = Path(save_dir) / "vocab.json"
+    def load_vocab(self, save_dir: Path) -> None:
+        path = save_dir / "vocab.json"
         with open(path, "r", encoding="utf-8") as f:
             self.vocab = json.load(f)
 
@@ -77,7 +79,12 @@ class BM25:
     BM25 Algo
     """
 
-    def __init__(self, method: str = "robertson", k1: float = 1.5, b: float = 0.75):
+    def __init__(
+            self,
+            method: str = "robertson",
+            k1: float = 1.5,
+            b: float = 0.75
+    ):
         self.method = method
         self.k1 = k1
         self.b = b
@@ -88,7 +95,7 @@ class BM25:
         self.df: Counter = Counter()
         self.doc_lens: list[int] = []
 
-    def index(self, corpus_tokens):
+    def index(self, corpus_tokens: Any) -> None:
         token_id_lists, _ = corpus_tokens
 
         self.N = len(token_id_lists)
@@ -96,7 +103,7 @@ class BM25:
         self.df = Counter()
         self.doc_lens = []
 
-        for ids in tqdm(token_id_lists, desc="Building BM25 index", unit="doc"):
+        for ids in tqdm(token_id_lists, desc="Build BM25 index", unit="doc"):
             freq = Counter(ids)
             self.doc_freqs.append(freq)
             self.doc_lens.append(len(ids))
@@ -120,10 +127,9 @@ class BM25:
 
     def retrieve(
         self,
-        query_tokens,
-        corpus=None,
+        query_tokens: Any,
         k: int = 10,
-    ):
+    ) -> Any:
         token_id_lists, _ = query_tokens
         all_results, all_scores = [], []
 
@@ -137,19 +143,21 @@ class BM25:
                     if s:
                         scores[doc_idx] += s
 
-            top_k = sorted(range(self.N), key=lambda i: scores[i], reverse=True)[:k]
+            top_k = sorted(
+                range(self.N), key=lambda i: scores[i], reverse=True
+            )[:k]
             all_results.append(top_k)
             all_scores.append([scores[i] for i in top_k])
 
         return all_results, all_scores
 
-    def save(self, save_dir):
+    def save(self, save_dir: Path) -> None:
         path = Path(save_dir) / "bm25.pkl"
         with open(path, "wb") as f:
             pickle.dump(self.__dict__, f)
 
     @classmethod
-    def load(cls, load_dir: str):
+    def load(cls, load_dir: str) -> Any:
         path = Path(load_dir) / "bm25.pkl"
         obj = cls.__new__(cls)
         with open(path, "rb") as f:
@@ -186,7 +194,7 @@ def build_index(
     raw_dir: Path,
     processed_dir: Path,
     max_chunk_size: int = 2000,
-):
+) -> None:
     """Parse files, build a BM25 index"""
 
     chunks = build_chunks(raw_dir, processed_dir, max_chunk_size)
@@ -218,7 +226,7 @@ def build_index(
     print(f"Indexed {len(chunks)} chunks successfully :)")
 
 
-def load_index(processed_dir: str = "data/processed"):
+def load_index(processed_dir: str = "data/processed") -> Any:
     """Load the BM25 index, tokenizer vocabulary, and chunks"""
     index_dir = Path(processed_dir) / "bm25s_index"
     tokenizer_dir = Path(processed_dir) / "bm25s_tokenizer"
